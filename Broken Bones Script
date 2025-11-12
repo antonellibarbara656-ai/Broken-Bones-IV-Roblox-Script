@@ -1,0 +1,181 @@
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local userInputService = game:GetService("UserInputService")
+
+-- Create GUI
+local ScreenGui = Instance.new("ScreenGui")
+local Frame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local JumpButton = Instance.new("TextButton")
+local TeleportUpButton = Instance.new("TextButton")
+local SpeedButton = Instance.new("TextButton")
+local GravityButton = Instance.new("TextButton")
+
+-- GUI Properties
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+Frame.Parent = ScreenGui
+Frame.Size = UDim2.new(0, 220, 0, 250)
+Frame.Position = UDim2.new(0.5, -110, 0.8, -125)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.BackgroundTransparency = 0.2
+Frame.BorderSizePixel = 0
+Frame.ClipsDescendants = true
+
+-- Create rounded corners
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = Frame
+
+-- Title
+Title.Parent = Frame
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.Text = "Broken Bones IV Script"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold)
+Title.TextSize = 18
+
+-- Button Properties
+local function setupButton(button, text, position)
+    button.Parent = Frame
+    button.Size = UDim2.new(1, -20, 0, 40)
+    button.Position = position
+    button.Text = text
+    button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    button.TextColor3 = Color3.fromRGB(255, 255, 255)
+    button.BorderSizePixel = 0
+    button.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json")
+    button.TextSize = 14
+    
+    local buttonUICorner = Instance.new("UICorner")
+    buttonUICorner.CornerRadius = UDim.new(0, 8)
+    buttonUICorner.Parent = button
+end
+
+setupButton(JumpButton, "Enable Infinite Jumps", UDim2.new(0, 10, 0, 50))
+setupButton(TeleportUpButton, "Teleport Up", UDim2.new(0, 10, 0, 100))
+setupButton(SpeedButton, "Toggle Speed Boost", UDim2.new(0, 10, 0, 150))
+setupButton(GravityButton, "Toggle Insane Gravity", UDim2.new(0, 10, 0, 200))
+
+-- Function to enable infinite jumps
+local infiniteJumpsEnabled = false
+local function toggleInfiniteJumps()
+    infiniteJumpsEnabled = not infiniteJumpsEnabled
+    JumpButton.Text = infiniteJumpsEnabled and "Disable Infinite Jumps" or "Enable Infinite Jumps"
+    JumpButton.BackgroundColor3 = infiniteJumpsEnabled and Color3.fromRGB(0, 120, 0) or Color3.fromRGB(45, 45, 45)
+end
+
+-- Function to handle jumping
+local function handleJump()
+    if infiniteJumpsEnabled then
+        character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end
+
+-- Function to teleport high up
+local function teleportUp()
+    local currentPosition = character.HumanoidRootPart.Position
+    local teleportHeight = 500 -- Adjust this value to change how high the player teleports
+    character:SetPrimaryPartCFrame(CFrame.new(currentPosition + Vector3.new(0, teleportHeight, 0)))
+end
+
+-- Function to toggle speed boost
+local speedBoostEnabled = false
+local normalSpeed = 16
+local boostedSpeed = 100
+local function toggleSpeedBoost()
+    speedBoostEnabled = not speedBoostEnabled
+    character.Humanoid.WalkSpeed = speedBoostEnabled and boostedSpeed or normalSpeed
+    SpeedButton.Text = speedBoostEnabled and "Disable Speed Boost" or "Enable Speed Boost"
+    SpeedButton.BackgroundColor3 = speedBoostEnabled and Color3.fromRGB(0, 120, 0) or Color3.fromRGB(45, 45, 45)
+end
+
+-- Function to toggle insane gravity
+local insaneGravityEnabled = false
+local normalGravity = workspace.Gravity
+local insaneGravity = normalGravity * 200
+local gravityForce = nil
+
+local function toggleInsaneGravity()
+    insaneGravityEnabled = not insaneGravityEnabled
+    GravityButton.Text = insaneGravityEnabled and "Disable Insane Gravity" or "Enable Insane Gravity"
+    GravityButton.BackgroundColor3 = insaneGravityEnabled and Color3.fromRGB(0, 120, 0) or Color3.fromRGB(45, 45, 45)
+    
+    if insaneGravityEnabled then
+        gravityForce = Instance.new("BodyForce")
+        gravityForce.Force = Vector3.new(0, -insaneGravity * character.HumanoidRootPart.AssemblyMass, 0)
+        gravityForce.Parent = character.HumanoidRootPart
+    else
+        if gravityForce then
+            gravityForce:Destroy()
+            gravityForce = nil
+        end
+    end
+end
+
+-- Connect button actions
+JumpButton.MouseButton1Click:Connect(toggleInfiniteJumps)
+TeleportUpButton.MouseButton1Click:Connect(teleportUp)
+SpeedButton.MouseButton1Click:Connect(toggleSpeedBoost)
+GravityButton.MouseButton1Click:Connect(toggleInsaneGravity)
+
+-- Handle jumping for both mobile and desktop
+userInputService.JumpRequest:Connect(handleJump)
+
+-- Make the frame draggable
+local dragging
+local dragInput
+local dragStart
+local startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    Frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+Frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = Frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+Frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+userInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+-- Reset character stats and gravity on respawn
+player.CharacterAdded:Connect(function(newCharacter)
+    character = newCharacter
+    infiniteJumpsEnabled = false
+    speedBoostEnabled = false
+    insaneGravityEnabled = false
+    JumpButton.Text = "Enable Infinite Jumps"
+    JumpButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    SpeedButton.Text = "Enable Speed Boost"
+    SpeedButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    GravityButton.Text = "Enable Insane Gravity"
+    GravityButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    character.Humanoid.WalkSpeed = normalSpeed
+    if gravityForce then
+        gravityForce:Destroy()
+        gravityForce = nil
+    end
+end)
